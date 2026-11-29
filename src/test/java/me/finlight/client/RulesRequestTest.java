@@ -171,6 +171,7 @@ class RulesRequestTest {
               () -> StreamParams.builder().include("content", "companies", "events", "events"),
               () -> LookupOptions.include("a", "b", "c", "d"),
               () -> CompanySearchParams.of(""),
+              () -> CompanySearchParams.of(" \t\n"),
               () -> CompanySearchParams.of("x".repeat(201)),
               () -> CompanySearchParams.of("NVDA", "x".repeat(33)),
               () -> client.companies().getMany(List.of()),
