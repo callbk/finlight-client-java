@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 (unreleased)
+## 1.0.0 (2026-11-29)
 
 **Breaking: 1.x speaks finlight API v3 only.** REST `/v3`, WebSocket `payloadVersion` 3 and v3 webhooks.
 Code written for 0.1.x does not compile against 1.x, and both cannot share one classpath. To stay on
