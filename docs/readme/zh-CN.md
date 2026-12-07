@@ -100,14 +100,28 @@ REST 调用会阻塞当前线程。每个 Builder 方法对应一个 API 键名�
 
 Kotlin 可以为 `onEvent` 传入 lambda：`client.stream(params) { e -> println(e.event()) }`。
 
+- 流与搜索使用相同的过滤器：`StreamParams` 有全部 19 个（包括 `languages`、`hasContent`、`roles`、`minRelevance`、
+  `eventTypes`、`eventDirections`、`minImportance`、`sectors`、`companyCountries`、`exchanges`），另有 `include`、
+  `includeUpdates` 和 `clientNonce`。未设置的过滤器不会发送；`hasContent(false)`、`minRelevance(0.0)` 和空列表
+  是已设置的值，会原样发送。1.0.0 的 `language(String)` 现在是 `languages(...)`，`excludeEmptyContent` 现在是
+  `hasContent`；旧名称已从 `StreamParams` 和 `RawStreamParams` 中移除。
 - `client.rawStream(RawStreamParams, listener)` 推送未经增强的文章（`<wssUrl>/raw`）：没有 `include`、content、
   sentiment、companies 或 events，`availableAt` 始终为 null。
+  raw 在打标签之前推送，所以 `RawStreamParams` 只有 `query`、`sources`、`excludeSources`、`sourceTypes`、
+  `excludeSourceTypes` 和 `languages`（另有 `includeUpdates` 和 `clientNonce`），其他过滤器和 `include` 无法设置。
 - `sourceTypes` 和 `excludeSourceTypes` 在两种流上的作用与搜索相同。只有在你设置时 SDK 才会发送。
   服务器不认识的值会以 `ValidationFailedException` 结束流（字段 `sourceTypes`，允许的值在 `errors()` 中）。
 - 监听器方法按顺序在流的一个守护线程上运行。慢速监听器不会触发保活超时；其中的异常会被记录，流继续运行。
   `close()` 之后不再收到事件；最后调用 `onClosed`。`stream.awaitTermination()` 会阻塞到结束。
-- 流每 25 秒发送 ping，60 秒内无 pong 则替换连接，115 分钟后更新连接，每次重连后发送相同的订阅。重复项会被丢弃；
-  同一文章的 `article.created` 与 `article.updated` 是两个事件。
+- 流每 25 秒发送 ping，60 秒内无 pong 则替换连接，115 分钟后更新连接，每次重连后发送相同的订阅。流会丢弃其 `eventId`
+  已经见过的帧，因此重连或更新连接后服务器再次发送的文章只会收到一次。同一文章的 `article.created` 与
+  `article.updated` 是两个事件，各有自己的事件 id。
+- `StreamEvent` 带有帧元数据：`eventId()`、`occurredAt()`（以及 `occurredAtTime()`）、`payloadVersion()` 和
+  `changedFields()`。帧没有对应键时为 null；没有 `eventId` 的帧总是会送达。流记住最近 10,000 个事件 id
+  （`FinlightConfig.DEDUPE_CACHE_SIZE`），最旧的先被丢弃；两个流从不共享。把 `dedupeCacheSize` 设为更小的值，
+  或设为 `0` 以关闭该过滤。
+- `StreamParams` 和 `RawStreamParams` 上的 `clientNonce(String)` 设置你自己的连接 id。它会在流的每个连接上发送；
+  不设置时，SDK 为每个连接自行生成一个。
 - SDK 不会自动补数据。`onReconnect` 提供你最后看到的 `availableAt`（raw：`firstSeenAt`）。如需补齐，请从该时间起以
   `orderBy` `availableAt`（raw：`firstSeenAt`）调用 `searchAll`。
 - 终止性问题通过 `onClosed(terminal)` 结束流：无效密钥（`UnauthorizedException`）、无 WebSocket 权限

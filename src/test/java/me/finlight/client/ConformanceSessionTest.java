@@ -16,12 +16,12 @@ import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.function.Executable;
 
-/** Kit cases S-01 to S-29 and R-13, R-14, against the in-process WebSocket server. */
+/** Kit cases S-01 to S-34 and R-13, R-14, against the in-process WebSocket server. */
 class ConformanceSessionTest {
   static final Map<String, Executable> CASES = new LinkedHashMap<>();
 
   static {
-    for (int i = 1; i <= 29; i++) {
+    for (int i = 1; i <= 34; i++) {
       String id = String.format(java.util.Locale.ROOT, "S-%02d", i);
       CASES.put(id, () -> session(id));
     }
@@ -61,6 +61,19 @@ class ConformanceSessionTest {
                 .noneMatch(m -> m.getName().equals("include")),
             "rawStream has no include: rejected before dialing, at compile time");
       }
+      case "S-30" -> {
+        runner.forbidden("language");
+        assertNoBuilderMethod(StreamParams.Builder.class, "language");
+        assertNoBuilderMethod(RawStreamParams.Builder.class, "language");
+      }
+      case "S-31" -> {
+        runner.forbidden("limit");
+        for (String key : new String[] {"from", "to", "orderBy", "order", "limit", "cursor"}) {
+          assertNoBuilderMethod(StreamParams.Builder.class, key);
+          assertNoBuilderMethod(RawStreamParams.Builder.class, key);
+        }
+      }
+      case "S-32" -> runner.after(ConformanceSessionTest::badQueryDetail);
       case "S-14" -> runner.after(ConformanceSessionTest::searchFailedSurfaces);
       case "S-29" -> {
         unknownSourceTypeGoesToTheServer(f);
@@ -71,6 +84,25 @@ class ConformanceSessionTest {
     }
     org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(
         java.time.Duration.ofSeconds(60), runner::run);
+  }
+
+  private static void assertNoBuilderMethod(Class<?> builder, String name) {
+    assertTrue(
+        Arrays.stream(builder.getMethods()).noneMatch(m -> m.getName().equals(name)),
+        builder.getEnclosingClass().getSimpleName() + " cannot carry " + name);
+  }
+
+  /** S-32: the parser message reaches errors() with its field, and the stream does not retry. */
+  private static void badQueryDetail(SessionRunner.Ctx ctx) {
+    ValidationFailedException v =
+        org.junit.jupiter.api.Assertions.assertInstanceOf(
+            ValidationFailedException.class, ctx.probe.terminal);
+    assertEquals(1, v.errors().size());
+    assertEquals("badQuery", v.errors().get(0).field());
+    assertEquals("Unexpected end of input", v.errors().get(0).issue());
+    assertEquals(
+        java.util.Map.of("badQuery", "Unexpected end of input"), v.errors().get(0).constraints());
+    assertTrue(ctx.probe.scheduled.isEmpty(), "no reconnect");
   }
 
   /**

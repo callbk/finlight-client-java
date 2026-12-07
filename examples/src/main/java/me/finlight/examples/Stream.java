@@ -31,7 +31,7 @@ public final class Stream {
     StreamParams params =
         StreamParams.builder()
             .query("ticker:NVDA OR ticker:AMD")
-            .language("en")
+            .languages("en")
             .include(IncludeBlock.COMPANIES)
             .includeUpdates(true)
             .build();

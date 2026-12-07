@@ -1,6 +1,6 @@
 # Conformance
 
-This client runs every case of the finlight API v3 contract kit `3.0.0-rc.6` (vendored in
+This client runs every case of the finlight API v3 contract kit `3.1.0-rc.2` (vendored in
 `conformance/`) as its own JUnit 5 dynamic test. The test name starts with the case id.
 HTTP cases run against a real HTTP server on 127.0.0.1 (`HttpMock`), WebSocket cases against an
 in-process WebSocket server on raw sockets (`WsServer`), with a fake clock (`FakeClock`).
@@ -18,7 +18,7 @@ Check the kit against its MANIFEST with `./gradlew checkConformance`; update it 
 | D-04 | Every include requested, no entitlement | `fixtures/decode/all-include-no-access.json` | `ConformanceDecodeTest` > `D-04 ...` |
 | D-05 | events requested and entitled, companies not requested | `fixtures/decode/events-without-companies.json` | `ConformanceDecodeTest` > `D-05 ...` |
 | D-06 | events and companies requested, entityAccess missing | `fixtures/decode/events-companies-not-entitled.json` | `ConformanceDecodeTest` > `D-06 ...` |
-| D-07 | Legacy values delivered as they are | `fixtures/decode/legacy-values.json` | `ConformanceDecodeTest` > `D-07 ...` |
+| D-07 | Legacy values | `fixtures/decode/legacy-values.json` | `ConformanceDecodeTest` > `D-07 ...` |
 | D-08 | Non-ASCII text | `fixtures/decode/non-ascii.json` | `ConformanceDecodeTest` > `D-08 ...` |
 | D-09 | Sentiment with a null label, event with null direction/importance/confidence, companies [] | `fixtures/decode/partial-values.json` | `ConformanceDecodeTest` > `D-09 ...` |
 | D-10 | Decode matrix (include x entitlements x enriched/raw) | `fixtures/decode/matrix.json` | `ConformanceDecodeTest` > `D-10 ...` |
@@ -38,7 +38,7 @@ Check the kit against its MANIFEST with `./gradlew checkConformance`; update it 
 | R-09 | companies.get with If-None-Match answers 304 | `fixtures/requests/companies-get-not-modified.json` | `ConformanceRestTest` > `R-09 ...` |
 | R-10 | sources.list with fullArticleAccess | `fixtures/requests/sources-list-full.json` | `ConformanceRestTest` > `R-10 ...` |
 | R-11 | sources.list without fullArticleAccess | `fixtures/requests/sources-list-basic.json` | `ConformanceRestTest` > `R-11 ...` |
-| R-12 | An unknown request key is dropped silently by the server | `fixtures/requests/search-unknown-key.json` | `ConformanceRestTest` > `R-12 ...` |
+| R-12 | An unknown request key is rejected by the server | `fixtures/requests/search-unknown-key.json` | `ConformanceRestTest` > `R-12 ...` |
 | R-13 | WebSocket subscribe frame, enriched | `fixtures/requests/ws-subscribe-enriched.json` | `ConformanceSessionTest` > `R-13 ...` |
 | R-14 | WebSocket subscribe frame, raw | `fixtures/requests/ws-subscribe-raw.json` | `ConformanceSessionTest` > `R-14 ...` |
 | P-01 | Three-page cursor walk | `fixtures/pagination/three-pages.json` | `ConformanceRestTest` > `P-01 ...` |
@@ -117,3 +117,8 @@ Check the kit against its MANIFEST with `./gradlew checkConformance`; update it 
 | S-27 | connection.preempted, reason quota_exceeded, with quotaReconnect turned off | `ws-sessions/preempted-quota-exceeded-no-reconnect.json` | `ConformanceSessionTest` > `S-27 ...` |
 | S-28 | Dial refused: WebSocket quota exhausted, with quotaReconnect turned off | `ws-sessions/dial-quota-exceeded-no-reconnect.json` | `ConformanceSessionTest` > `S-28 ...` |
 | S-29 | VALIDATION_FAILED for an unknown sourceTypes value | `ws-sessions/validation-failed-source-type.json` | `ConformanceSessionTest` > `S-29 ...` |
+| S-30 | VALIDATION_FAILED for the v2 name language | `ws-sessions/validation-failed-renamed-field.json` | `ConformanceSessionTest` > `S-30 ...` |
+| S-31 | VALIDATION_FAILED for a REST-only key on a stream | `ws-sessions/validation-failed-unknown-field.json` | `ConformanceSessionTest` > `S-31 ...` |
+| S-32 | VALIDATION_FAILED for a query that does not parse | `ws-sessions/validation-failed-bad-query.json` | `ConformanceSessionTest` > `S-32 ...` |
+| S-33 | Rotation: the replayed initial push carries the eventId of the live article.created | `ws-sessions/rotation-replay-dropped.json` | `ConformanceSessionTest` > `S-33 ...` |
+| S-34 | Two article.updated frames with identical data and different occurredAt | `ws-sessions/updates-same-payload.json` | `ConformanceSessionTest` > `S-34 ...` |

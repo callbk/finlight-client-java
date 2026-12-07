@@ -7,7 +7,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
@@ -37,6 +39,29 @@ final class Params {
       throw new FinlightValidationException(name, name + " must not be null");
     }
     return strings(name, java.util.Arrays.asList(values));
+  }
+
+  /** A caller-chosen connection id: null (not set) or not empty. */
+  static @Nullable String nonce(@Nullable String value) {
+    if (value != null && value.isEmpty()) {
+      throw new FinlightValidationException("clientNonce", "clientNonce must not be empty");
+    }
+    return value;
+  }
+
+  /** The values of a vararg of typed constants, as their wire strings. */
+  static List<String> toStrings(Object @Nullable [] values) {
+    if (values == null) {
+      throw new FinlightValidationException(null, "values must not be null");
+    }
+    List<String> out = new ArrayList<>(values.length);
+    for (Object v : values) {
+      if (v == null) {
+        throw new FinlightValidationException(null, "values must not contain null");
+      }
+      out.add(v.toString());
+    }
+    return out;
   }
 
   /** An include list: at most 3 entries; empty means "not sent". */

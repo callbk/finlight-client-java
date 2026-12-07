@@ -156,9 +156,9 @@ class LiveDevTest {
           };
       FinlightStream stream =
           raw
-              ? client.rawStream(RawStreamParams.builder().language("en").build(), listener)
+              ? client.rawStream(RawStreamParams.builder().languages("en").build(), listener)
               : client.stream(
-                  StreamParams.builder().query("ticker:NVDA").language("en").build(), listener);
+                  StreamParams.builder().query("ticker:NVDA").languages("en").build(), listener);
       assertTrue(
           admitted.await(30, TimeUnit.SECONDS),
           (raw ? "raw" : "enriched") + " stream admitted; errors " + errors);

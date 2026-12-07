@@ -1,7 +1,6 @@
 package me.finlight.client;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -10,8 +9,10 @@ import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Filters of an enriched stream ({@code client.stream}). Only the keys you set are sent, plus the
- * SDK's {@code payloadVersion} (always the number 3) and {@code clientNonce}.
+ * Filters of an enriched stream ({@code client.stream}): the same 19 filters as search, plus {@code
+ * include}, {@code includeUpdates} and {@code clientNonce}. Only the keys you set are sent, plus
+ * the SDK's {@code payloadVersion} (always the number 3) and a {@code clientNonce} of its own when
+ * you set none.
  */
 public final class StreamParams {
   private final Map<String, Object> values;
@@ -30,7 +31,7 @@ public final class StreamParams {
     return new Builder(new LinkedHashMap<>(values));
   }
 
-  /** The subscribe keys the caller set, without {@code payloadVersion} and {@code clientNonce}. */
+  /** The subscribe keys the caller set, without {@code payloadVersion}. */
   ObjectNode toJson() {
     return Params.toJson(values);
   }
@@ -50,152 +51,17 @@ public final class StreamParams {
     return Objects.hash(toJson());
   }
 
-  /** Builder of {@link StreamParams}. Setting a key to null removes it. */
-  public static final class Builder {
-    private final Map<String, Object> values;
-
+  /**
+   * Builder of {@link StreamParams}: the 19 filters plus the stream keys. Setting a key to null
+   * removes it.
+   */
+  public static final class Builder extends ArticleFilterBuilder<Builder> {
     private Builder(Map<String, Object> values) {
-      this.values = values;
+      super(values);
     }
 
-    /** Query in the stream grammar (lenient: unknown fields fall back to full text). */
-    public Builder query(@Nullable String value) {
-      Params.set(values, "query", value);
-      return this;
-    }
-
-    /** Only these domains. */
-    public Builder sources(@Nullable List<String> values) {
-      Params.set(this.values, "sources", values == null ? null : Params.strings("sources", values));
-      return this;
-    }
-
-    /** Only these domains. */
-    public Builder sources(String @Nullable ... values) {
-      return sources(values == null ? null : Arrays.asList(values));
-    }
-
-    /** Leave out these domains. */
-    public Builder excludeSources(@Nullable List<String> values) {
-      Params.set(
-          this.values,
-          "excludeSources",
-          values == null ? null : Params.strings("excludeSources", values));
-      return this;
-    }
-
-    /** Leave out these domains. */
-    public Builder excludeSources(String @Nullable ... values) {
-      return excludeSources(values == null ? null : Arrays.asList(values));
-    }
-
-    /** Add non-default sources. */
-    public Builder optInSources(@Nullable List<String> values) {
-      Params.set(
-          this.values,
-          "optInSources",
-          values == null ? null : Params.strings("optInSources", values));
-      return this;
-    }
-
-    /** Add non-default sources. */
-    public Builder optInSources(String @Nullable ... values) {
-      return optInSources(values == null ? null : Arrays.asList(values));
-    }
-
-    /**
-     * Keep only articles of sources of these types. Articles of unclassified sources never match.
-     * Filters inside the source pool and never adds a source to it.
-     */
-    public Builder sourceTypes(@Nullable List<String> values) {
-      Params.set(
-          this.values,
-          "sourceTypes",
-          values == null ? null : Params.strings("sourceTypes", values));
-      return this;
-    }
-
-    /**
-     * Keep only articles of sources of these types. Articles of unclassified sources never match.
-     * Filters inside the source pool and never adds a source to it.
-     */
-    public Builder sourceTypes(String @Nullable ... values) {
-      return sourceTypes(values == null ? null : Arrays.asList(values));
-    }
-
-    /**
-     * Keep only articles of sources of these types. Articles of unclassified sources never match.
-     * Filters inside the source pool and never adds a source to it.
-     */
-    public Builder sourceTypes(SourceType... values) {
-      Params.set(this.values, "sourceTypes", Params.strings("sourceTypes", values));
-      return this;
-    }
-
-    /** Leave out articles of sources of these types. Unclassified sources are kept. */
-    public Builder excludeSourceTypes(@Nullable List<String> values) {
-      Params.set(
-          this.values,
-          "excludeSourceTypes",
-          values == null ? null : Params.strings("excludeSourceTypes", values));
-      return this;
-    }
-
-    /** Leave out articles of sources of these types. Unclassified sources are kept. */
-    public Builder excludeSourceTypes(String @Nullable ... values) {
-      return excludeSourceTypes(values == null ? null : Arrays.asList(values));
-    }
-
-    /** Leave out articles of sources of these types. Unclassified sources are kept. */
-    public Builder excludeSourceTypes(SourceType... values) {
-      Params.set(this.values, "excludeSourceTypes", Params.strings("excludeSourceTypes", values));
-      return this;
-    }
-
-    /** One ISO 639-1 language. Server default {@code en}. */
-    public Builder language(@Nullable String value) {
-      Params.set(values, "language", value);
-      return this;
-    }
-
-    /** Tickers. */
-    public Builder tickers(@Nullable List<String> values) {
-      Params.set(this.values, "tickers", values == null ? null : Params.strings("tickers", values));
-      return this;
-    }
-
-    /** Tickers. */
-    public Builder tickers(String @Nullable ... values) {
-      return tickers(values == null ? null : Arrays.asList(values));
-    }
-
-    /** Countries the story is about (ISO alpha-2). */
-    public Builder countries(@Nullable List<String> values) {
-      Params.set(
-          this.values, "countries", values == null ? null : Params.strings("countries", values));
-      return this;
-    }
-
-    /** Countries the story is about (ISO alpha-2). */
-    public Builder countries(String @Nullable ... values) {
-      return countries(values == null ? null : Arrays.asList(values));
-    }
-
-    /** Categories. */
-    public Builder categories(@Nullable List<String> values) {
-      Params.set(
-          this.values, "categories", values == null ? null : Params.strings("categories", values));
-      return this;
-    }
-
-    /** Categories. */
-    public Builder categories(String @Nullable ... values) {
-      return categories(values == null ? null : Arrays.asList(values));
-    }
-
-    /** Leave out articles without content. */
-    public Builder excludeEmptyContent(@Nullable Boolean value) {
-      Params.set(values, "excludeEmptyContent", value);
+    @Override
+    Builder self() {
       return this;
     }
 
@@ -218,11 +84,16 @@ public final class StreamParams {
 
     /** Blocks to add; at most 3. */
     public Builder include(IncludeBlock... blocks) {
-      List<String> out = new ArrayList<>();
-      for (IncludeBlock b : blocks) {
-        out.add(Objects.requireNonNull(b, "include").value());
-      }
-      return include(out);
+      return include(Params.toStrings(blocks));
+    }
+
+    /**
+     * An id of your own for the connection, not empty. It goes out on every connection of the
+     * stream, after a reconnect and a renewal too. Without it the SDK makes up one per connection.
+     */
+    public Builder clientNonce(@Nullable String value) {
+      Params.set(values, "clientNonce", Params.nonce(value));
+      return this;
     }
 
     /** Builds the parameters. */

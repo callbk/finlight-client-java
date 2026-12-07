@@ -8,15 +8,10 @@ import java.net.http.HttpTimeoutException;
 import java.net.http.WebSocket;
 import java.net.http.WebSocketHandshakeException;
 import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.HexFormat;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -126,7 +121,7 @@ final class StreamEngine {
   private @Nullable FinlightException pendingQuotaError;
   private @Nullable Runnable cancelReconnect;
   private boolean ended;
-  private final LinkedHashMap<String, Boolean> dedupe = new LinkedHashMap<>();
+  private final EventIdCache eventIds;
   private long lastSeenMs = Long.MIN_VALUE;
   private long lastBlockedEnd = Long.MIN_VALUE;
   private long blockedSince = Long.MIN_VALUE;
@@ -160,6 +155,7 @@ final class StreamEngine {
       StreamListener listener,
       TestHooks hooks) {
     this.cfg = cfg;
+    this.eventIds = new EventIdCache(cfg.dedupeCacheSize());
     this.http = http;
     this.params = params.deepCopy();
     this.raw = raw;
@@ -288,7 +284,9 @@ final class StreamEngine {
       return;
     }
     cancelReconnect = null;
-    String nonce = hooks.nonce();
+    // A nonce the caller chose goes out on every connection; otherwise one per connection.
+    String chosen = params.hasNonNull("clientNonce") ? params.get("clientNonce").asText() : null;
+    String nonce = chosen != null ? chosen : hooks.nonce();
     Conn c = new Conn(nonce != null ? nonce : "c-" + UUID.randomUUID());
     if (reason != null && reason.equals(ReconnectReason.ROTATION) && current != null) {
       rotatingFrom = current;
@@ -374,7 +372,7 @@ final class StreamEngine {
     ObjectNode subscribe = Json.object();
     subscribe.put("payloadVersion", FinlightClient.PAYLOAD_VERSION);
     subscribe.setAll(params);
-    subscribe.put("clientNonce", c.nonce);
+    subscribe.put("clientNonce", c.nonce); // the caller's own, when set, is c.nonce too
     c.send(Json.write(subscribe));
     c.lastPong = now();
     armWatchdog(c);
@@ -636,17 +634,12 @@ final class StreamEngine {
               e));
       return;
     }
-    String key = f.event().value() + "\n" + article.id() + "\n" + sha256(Json.canonical(f.data()));
-    if (dedupe.containsKey(key)) {
-      dedupe.remove(key);
-      dedupe.put(key, Boolean.TRUE);
-      Log.debug(() -> name + ": dropped a duplicate " + f.event() + " for " + article.id());
-      hooks.onDuplicate(article.id());
+    // Dedupe on eventId (contract 3.3). A frame without one is delivered every time.
+    String eventId = f.eventId();
+    if (eventId != null && !eventIds.add(eventId)) {
+      Log.debug(() -> name + ": dropped a duplicate " + f.event() + " (" + eventId + ")");
+      hooks.onDuplicate(eventId);
       return;
-    }
-    dedupe.put(key, Boolean.TRUE);
-    while (dedupe.size() > cfg.dedupeCacheSize()) {
-      dedupe.remove(dedupe.keySet().iterator().next());
     }
     String seen =
         raw
@@ -660,19 +653,9 @@ final class StreamEngine {
     String rawFrame = Json.write(json);
     StreamEvent item =
         f.kind() == StreamEventKind.CREATED
-            ? new StreamEvent.Created(f.event(), article, rawFrame)
-            : new StreamEvent.Updated(f.event(), article, rawFrame);
+            ? new StreamEvent.Created(f.event(), article, rawFrame, f)
+            : new StreamEvent.Updated(f.event(), article, rawFrame, f);
     enqueue(user(() -> listener.onEvent(item)));
-  }
-
-  private static String sha256(String s) {
-    try {
-      return HexFormat.of()
-          .formatHex(
-              MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8)));
-    } catch (NoSuchAlgorithmException e) {
-      throw new IllegalStateException(e);
-    }
   }
 
   // --- keep-alive ----------------------------------------------------------------------------
@@ -890,6 +873,7 @@ final class StreamEngine {
     current = null;
     rotatingFrom = null;
     paused.clear();
+    eventIds.clear();
     if (stopRequested) {
       parked.clear(); // skipped after close() anyway
     } else {
