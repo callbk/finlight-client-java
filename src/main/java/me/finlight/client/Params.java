@@ -41,6 +41,23 @@ final class Params {
     return strings(name, java.util.Arrays.asList(values));
   }
 
+  /** Sets a list-valued filter, or removes the key for null. */
+  static void setList(Map<String, Object> m, String key, @Nullable List<String> list) {
+    set(m, key, list == null ? null : strings(key, list));
+  }
+
+  static void requireLanguages(@Nullable List<String> languages) {
+    if (languages != null && languages.isEmpty()) {
+      throw new FinlightValidationException("languages", "languages must not be empty");
+    }
+  }
+
+  static void requireRelevance(@Nullable Double relevance) {
+    if (relevance != null && (relevance.isNaN() || relevance < 0 || relevance > 1)) {
+      throw new FinlightValidationException("minRelevance", "minRelevance must be between 0 and 1");
+    }
+  }
+
   /** A caller-chosen connection id: null (not set) or not empty. */
   static @Nullable String nonce(@Nullable String value) {
     if (value != null && value.isEmpty()) {

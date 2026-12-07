@@ -55,13 +55,249 @@ public final class StreamParams {
    * Builder of {@link StreamParams}: the 19 filters plus the stream keys. Setting a key to null
    * removes it.
    */
-  public static final class Builder extends ArticleFilterBuilder<Builder> {
+  public static final class Builder {
+    private final Map<String, Object> values;
+
     private Builder(Map<String, Object> values) {
-      super(values);
+      this.values = values;
     }
 
-    @Override
-    Builder self() {
+    /** The query language, for example {@code ticker:NVDA AND eventType:mna}. */
+    public Builder query(@Nullable String query) {
+      Params.set(values, "query", query);
+      return this;
+    }
+
+    /** Restrict to these domains, for example {@code www.reuters.com}. */
+    public Builder sources(@Nullable List<String> values) {
+      return list("sources", values);
+    }
+
+    /** Restrict to these domains, for example {@code www.reuters.com}. */
+    public Builder sources(String @Nullable ... values) {
+      return sources(values == null ? null : Arrays.asList(values));
+    }
+
+    /** Leave out these domains. */
+    public Builder excludeSources(@Nullable List<String> values) {
+      return list("excludeSources", values);
+    }
+
+    /** Leave out these domains. */
+    public Builder excludeSources(String @Nullable ... values) {
+      return excludeSources(values == null ? null : Arrays.asList(values));
+    }
+
+    /**
+     * Keep only articles of sources of these types. Articles of unclassified sources never match.
+     * Filters inside the source pool and never adds a source to it.
+     */
+    public Builder sourceTypes(@Nullable List<String> values) {
+      return list("sourceTypes", values);
+    }
+
+    /**
+     * Keep only articles of sources of these types. Articles of unclassified sources never match.
+     * Filters inside the source pool and never adds a source to it.
+     */
+    public Builder sourceTypes(String @Nullable ... values) {
+      return sourceTypes(values == null ? null : Arrays.asList(values));
+    }
+
+    /**
+     * Keep only articles of sources of these types. Articles of unclassified sources never match.
+     * Filters inside the source pool and never adds a source to it.
+     */
+    public Builder sourceTypes(SourceType... values) {
+      return sourceTypes(Params.toStrings(values));
+    }
+
+    /** Leave out articles of sources of these types. Unclassified sources are kept. */
+    public Builder excludeSourceTypes(@Nullable List<String> values) {
+      return list("excludeSourceTypes", values);
+    }
+
+    /** Leave out articles of sources of these types. Unclassified sources are kept. */
+    public Builder excludeSourceTypes(String @Nullable ... values) {
+      return excludeSourceTypes(values == null ? null : Arrays.asList(values));
+    }
+
+    /** Leave out articles of sources of these types. Unclassified sources are kept. */
+    public Builder excludeSourceTypes(SourceType... values) {
+      return excludeSourceTypes(Params.toStrings(values));
+    }
+
+    /**
+     * ISO 639-1 languages. Must not be empty. The server default is {@code en}; several languages
+     * are matched together.
+     */
+    public Builder languages(@Nullable List<String> values) {
+      Params.requireLanguages(values);
+      return list("languages", values);
+    }
+
+    /**
+     * ISO 639-1 languages. Must not be empty. The server default is {@code en}; several languages
+     * are matched together.
+     */
+    public Builder languages(String @Nullable ... values) {
+      return languages(values == null ? null : Arrays.asList(values));
+    }
+
+    /** Add non-default sources to the default pool. */
+    public Builder optInSources(@Nullable List<String> values) {
+      return list("optInSources", values);
+    }
+
+    /** Add non-default sources to the default pool. */
+    public Builder optInSources(String @Nullable ... values) {
+      return optInSources(values == null ? null : Arrays.asList(values));
+    }
+
+    /**
+     * Tickers: {@code SYMBOL}, {@code SYMBOL@MIC} or vendor notations such as {@code 000660.KS}.
+     */
+    public Builder tickers(@Nullable List<String> values) {
+      return list("tickers", values);
+    }
+
+    /**
+     * Tickers: {@code SYMBOL}, {@code SYMBOL@MIC} or vendor notations such as {@code 000660.KS}.
+     */
+    public Builder tickers(String @Nullable ... values) {
+      return tickers(values == null ? null : Arrays.asList(values));
+    }
+
+    /** ISO 3166-1 alpha-2 countries the story is about. */
+    public Builder countries(@Nullable List<String> values) {
+      return list("countries", values);
+    }
+
+    /** ISO 3166-1 alpha-2 countries the story is about. */
+    public Builder countries(String @Nullable ... values) {
+      return countries(values == null ? null : Arrays.asList(values));
+    }
+
+    /** Categories (open vocabulary). */
+    public Builder categories(@Nullable List<String> values) {
+      return list("categories", values);
+    }
+
+    /** Categories (open vocabulary). */
+    public Builder categories(String @Nullable ... values) {
+      return categories(values == null ? null : Arrays.asList(values));
+    }
+
+    /** True keeps only articles with content. False is sent as false (it has no effect). */
+    public Builder hasContent(@Nullable Boolean hasContent) {
+      Params.set(values, "hasContent", hasContent);
+      return this;
+    }
+
+    /**
+     * Company roles, correlated with {@code tickers} and {@code minRelevance} on the same company.
+     */
+    public Builder roles(@Nullable List<String> values) {
+      return list("roles", values);
+    }
+
+    /**
+     * Company roles, correlated with {@code tickers} and {@code minRelevance} on the same company.
+     */
+    public Builder roles(String @Nullable ... values) {
+      return roles(values == null ? null : Arrays.asList(values));
+    }
+
+    /**
+     * Company roles, correlated with {@code tickers} and {@code minRelevance} on the same company.
+     */
+    public Builder roles(CompanyRole... values) {
+      return roles(Params.toStrings(values));
+    }
+
+    /** Minimum relevance of a tagged company, 0 to 1. */
+    public Builder minRelevance(@Nullable Double minRelevance) {
+      Params.requireRelevance(minRelevance);
+      Params.set(values, "minRelevance", minRelevance);
+      return this;
+    }
+
+    /** GICS sector names. */
+    public Builder sectors(@Nullable List<String> values) {
+      return list("sectors", values);
+    }
+
+    /** GICS sector names. */
+    public Builder sectors(String @Nullable ... values) {
+      return sectors(values == null ? null : Arrays.asList(values));
+    }
+
+    /** Countries where the company is domiciled. */
+    public Builder companyCountries(@Nullable List<String> values) {
+      return list("companyCountries", values);
+    }
+
+    /** Countries where the company is domiciled. */
+    public Builder companyCountries(String @Nullable ... values) {
+      return companyCountries(values == null ? null : Arrays.asList(values));
+    }
+
+    /** Primary-listing exchanges (MIC). */
+    public Builder exchanges(@Nullable List<String> values) {
+      return list("exchanges", values);
+    }
+
+    /** Primary-listing exchanges (MIC). */
+    public Builder exchanges(String @Nullable ... values) {
+      return exchanges(values == null ? null : Arrays.asList(values));
+    }
+
+    /** Event types, correlated with {@code eventDirections} and {@code minImportance}. */
+    public Builder eventTypes(@Nullable List<String> values) {
+      return list("eventTypes", values);
+    }
+
+    /** Event types, correlated with {@code eventDirections} and {@code minImportance}. */
+    public Builder eventTypes(String @Nullable ... values) {
+      return eventTypes(values == null ? null : Arrays.asList(values));
+    }
+
+    /** Event types, correlated with {@code eventDirections} and {@code minImportance}. */
+    public Builder eventTypes(EventType... values) {
+      return eventTypes(Params.toStrings(values));
+    }
+
+    /** Event directions. */
+    public Builder eventDirections(@Nullable List<String> values) {
+      return list("eventDirections", values);
+    }
+
+    /** Event directions. */
+    public Builder eventDirections(String @Nullable ... values) {
+      return eventDirections(values == null ? null : Arrays.asList(values));
+    }
+
+    /** Event directions. */
+    public Builder eventDirections(EventDirection... values) {
+      return eventDirections(Params.toStrings(values));
+    }
+
+    /**
+     * Minimum importance of an event: {@code low}, {@code medium}, {@code high}, {@code critical}.
+     */
+    public Builder minImportance(@Nullable String minImportance) {
+      Params.set(values, "minImportance", minImportance);
+      return this;
+    }
+
+    /** Minimum importance of an event. */
+    public Builder minImportance(Importance minImportance) {
+      return minImportance(
+          java.util.Objects.requireNonNull(minImportance, "minImportance").value());
+    }
+
+    private Builder list(String key, @Nullable List<String> list) {
+      Params.setList(values, key, list);
       return this;
     }
 

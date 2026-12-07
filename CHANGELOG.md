@@ -2,7 +2,7 @@
 
 ## 1.1.0 (unreleased)
 
-The stream takes the same filters as search. Only the renamed stream filters break; everything else is additive.
+The stream takes the same filters as search. Only the renamed stream filters break; everything else is additive. The release is source and binary compatible with 1.0.0 apart from that rename.
 
 ### Breaking
 
@@ -22,7 +22,6 @@ The stream takes the same filters as search. Only the renamed stream filters bre
 - Duplicates are dropped by `eventId` instead of by event name plus article id plus payload hash. The cache belongs to one stream, survives reconnects and renewals and is never shared between streams. A frame without an `eventId` is always delivered. Two `article.updated` frames with the same data but different event ids are both delivered.
 - `dedupeCacheSize` defaults to 10000 (was 1000) and is capped at 10000 with a logged warning. `0` turns dedupe off (it was rejected before); a negative value is still rejected.
 - `languages(List.of())` and a `minRelevance` outside 0 to 1 are now rejected locally on `stream` and `rawStream` too, as on search.
-- The filter methods of the three builders moved to a shared base class. Source code is unaffected; code compiled against 1.0.0 has to be recompiled.
 
 ### Contract
 
