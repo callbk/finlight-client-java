@@ -30,7 +30,15 @@ final class Frames {
   record ErrorFrame(@Nullable String code, String message, List<FieldIssue> details)
       implements Frame {}
 
-  record ArticleFrame(StreamEventKind kind, StreamEventName event, JsonNode data)
+  /** The envelope keys are null when the frame lacks them or their type does not fit. */
+  record ArticleFrame(
+      StreamEventKind kind,
+      StreamEventName event,
+      JsonNode data,
+      @Nullable String eventId,
+      @Nullable String occurredAt,
+      @Nullable Integer payloadVersion,
+      @Nullable List<String> changedFields)
       implements Frame {}
 
   record OtherFrame(StreamEventName event) implements Frame {}
@@ -43,7 +51,7 @@ final class Frames {
     }
     JsonNode event = frame.get("event");
     if (event != null && event.isTextual()) {
-      return v3(event.textValue(), frame.path("data"));
+      return v3(event.textValue(), frame);
     }
     JsonNode action = frame.get("action");
     if (action != null && action.isTextual()) {
@@ -52,7 +60,8 @@ final class Frames {
     return new Ignored("no event and no action");
   }
 
-  private static Frame v3(String name, JsonNode data) {
+  private static Frame v3(String name, JsonNode frame) {
+    JsonNode data = frame.path("data");
     switch (name) {
       case StreamEventNameValues.ARTICLE_CREATED:
       case StreamEventNameValues.ARTICLE_UPDATED:
@@ -64,7 +73,11 @@ final class Frames {
                 ? StreamEventKind.CREATED
                 : StreamEventKind.UPDATED,
             StreamEventName.of(name),
-            data);
+            data,
+            text(frame, "eventId"),
+            text(frame, "occurredAt"),
+            integer(frame, "payloadVersion"),
+            textList(frame, "changedFields"));
       case StreamEventNameValues.CONNECTION_ADMITTED:
         return admitted(data);
       case StreamEventNameValues.CONNECTION_PONG:
@@ -129,8 +142,11 @@ final class Frames {
                               ? f.getValue().textValue()
                               : f.getValue().toString()));
         }
-        String issue =
-            constraints.isEmpty() ? text(d, "issue") : String.join("; ", constraints.values());
+        // v3 details carry the one issue text; older shapes only have constraints.
+        String issue = text(d, "issue");
+        if (issue == null && !constraints.isEmpty()) {
+          issue = String.join(", ", constraints.values());
+        }
         List<String> allowed = new ArrayList<>();
         JsonNode av = d.get("allowedValues");
         if (av != null && av.isArray()) {
@@ -152,6 +168,27 @@ final class Frames {
   private static @Nullable String text(JsonNode o, String key) {
     JsonNode v = o.get(key);
     return v != null && v.isTextual() ? v.textValue() : null;
+  }
+
+  private static @Nullable Integer integer(JsonNode o, String key) {
+    JsonNode v = o.get(key);
+    return v != null && v.isIntegralNumber() && v.canConvertToInt() ? v.intValue() : null;
+  }
+
+  /** An array of strings, or null when the key is missing, not an array or holds other types. */
+  private static @Nullable List<String> textList(JsonNode o, String key) {
+    JsonNode v = o.get(key);
+    if (v == null || !v.isArray()) {
+      return null;
+    }
+    List<String> out = new ArrayList<>(v.size());
+    for (JsonNode e : v) {
+      if (!e.isTextual()) {
+        return null;
+      }
+      out.add(e.textValue());
+    }
+    return List.copyOf(out);
   }
 
   private static @Nullable Long number(JsonNode o, String key) {

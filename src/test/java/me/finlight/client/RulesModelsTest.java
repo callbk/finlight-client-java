@@ -133,6 +133,21 @@ class RulesModelsTest {
   }
 
   @Test
+  void streamErrorIssueIsTheDetailIssueElseTheConstraintsJoinedWithComma() {
+    Frames.ErrorFrame error =
+        (Frames.ErrorFrame)
+            Frames.decode(
+                Kit.parse(
+                    "{\"event\":\"connection.error\",\"payloadVersion\":3,\"data\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"m\",\"details\":["
+                        + "{\"field\":\"a\",\"issue\":\"unknown field\",\"constraints\":{\"x\":\"one\"}},"
+                        + "{\"field\":\"b\",\"constraints\":{\"x\":\"one\",\"y\":\"two\"}},"
+                        + "{\"field\":\"c\"}]}}"));
+    assertEquals("unknown field", error.details().get(0).issue());
+    assertEquals("one, two", error.details().get(1).issue());
+    assertNull(error.details().get(2).issue());
+  }
+
+  @Test
   void absentStaysAbsentWhenWritten() throws Exception {
     ObjectNode a = article();
     a.remove("content");

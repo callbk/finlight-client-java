@@ -234,12 +234,15 @@ final class SessionRunner {
         if (step.has("id")) {
           assertEquals(step.get("id").asText(), item.data().id());
         }
+        if (step.has("eventId")) {
+          assertEquals(step.get("eventId").asText(), item.eventId());
+        }
       }
       case "duplicateDropped" -> {
         StreamProbe.waitFor(() -> p.duplicates.size() > c[5], "a dropped duplicate");
-        String id = p.duplicates.get(c[5]++);
-        if (step.has("id")) {
-          assertEquals(step.get("id").asText(), id);
+        String eventId = p.duplicates.get(c[5]++);
+        if (step.has("eventId")) {
+          assertEquals(step.get("eventId").asText(), eventId);
         }
         p.settle();
         assertEquals(c[1], p.articleItems().size(), "the duplicate was not delivered");

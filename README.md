@@ -36,7 +36,7 @@ Gradle (Kotlin DSL):
 
 ```kotlin
 dependencies {
-    implementation("me.finlight:finlight-client:1.0.0")
+    implementation("me.finlight:finlight-client:1.1.0")
 }
 ```
 
@@ -46,7 +46,7 @@ Maven:
 <dependency>
   <groupId>me.finlight</groupId>
   <artifactId>finlight-client</artifactId>
-  <version>1.0.0</version>
+  <version>1.1.0</version>
 </dependency>
 ```
 
@@ -184,7 +184,8 @@ kept as sent.
 ```java
 StreamParams params = StreamParams.builder()
     .query("ticker:NVDA")
-    .language("en")
+    .languages("en", "de")
+    .minRelevance(0.5)
     .include(IncludeBlock.COMPANIES, IncludeBlock.EVENTS)
     .sourceTypes(SourceType.NEWSWIRE, SourceType.PRESS_RELEASE)
     .includeUpdates(true)
@@ -207,8 +208,18 @@ stream.close();
 
 Kotlin can pass a lambda for `onEvent`: `client.stream(params) { e -> println(e.event()) }`.
 
+- A stream takes the same filters as search: `StreamParams` has all 19 (`languages`, `hasContent`,
+  `roles`, `minRelevance`, `eventTypes`, `eventDirections`, `minImportance`, `sectors`,
+  `companyCountries` and `exchanges` as well), plus `include`, `includeUpdates` and `clientNonce`. A
+  filter you do not set is not sent; `hasContent(false)`, `minRelevance(0.0)` and an empty list are
+  set values and go out as they are. `language(String)` of 1.0.0 is `languages(...)` and
+  `excludeEmptyContent` is `hasContent`; the old names are gone from `StreamParams` and
+  `RawStreamParams`.
 - `client.rawStream(RawStreamParams, listener)` delivers articles before enrichment (at
   `<wssUrl>/raw`): no `include`, no content, sentiment, companies or events, `availableAt` always null.
+  Raw is delivered before tagging, so `RawStreamParams` has only `query`, `sources`,
+  `excludeSources`, `sourceTypes`, `excludeSourceTypes` and `languages` (plus `includeUpdates` and
+  `clientNonce`); the other filters and `include` cannot be set.
 - `sourceTypes` and `excludeSourceTypes` work on both streams as in search. The SDK sends them only
   when you set them. A value the server does not know ends the stream with
   `ValidationFailedException` (field `sourceTypes`, with the allowed values in `errors()`).
@@ -216,8 +227,17 @@ Kotlin can pass a lambda for `onEvent`: `client.stream(params) { e -> println(e.
   the keep-alive; an exception in it is logged and the stream goes on. After `close()` no more events
   arrive; `onClosed` runs last. `stream.awaitTermination()` blocks until the end.
 - The stream pings every 25 s, replaces a connection without pong for 60 s, renews the connection
-  after 115 minutes and sends the same subscribe after every reconnect. Duplicates are dropped;
-  `article.created` and `article.updated` for one article are two events.
+  after 115 minutes and sends the same subscribe after every reconnect. The stream drops a frame
+  whose `eventId` it has already seen, so the article the server sends again after a reconnect or a
+  renewal arrives once. `article.created` and `article.updated` for one article are two events with
+  two event ids.
+- `StreamEvent` carries the frame metadata: `eventId()`, `occurredAt()` (and `occurredAtTime()`),
+  `payloadVersion()` and `changedFields()`. Each is null when the frame did not have it, and a
+  frame without `eventId` is always delivered. The stream remembers the last 10,000 event ids
+  (`FinlightConfig.DEDUPE_CACHE_SIZE`), the oldest first; two streams never share them. Set
+  `dedupeCacheSize` to a smaller value, or to `0` to turn the filter off.
+- `clientNonce(String)` on `StreamParams` and `RawStreamParams` sets your own connection id. It is sent
+  on every connection of the stream; without it the SDK makes up one per connection.
 - It never backfills. `onReconnect` gets the latest `availableAt` (raw: `firstSeenAt`) you saw. Fill
   gaps with `searchAll` from that time with `orderBy` `availableAt` (raw: `firstSeenAt`).
 - Terminal problems end the stream through `onClosed(terminal)`: an invalid key
@@ -355,7 +375,7 @@ FinlightClient client = new FinlightClient(config);
 | `longBackoff` | 60 s |
 | `quotaReconnect`, `quotaReconnectInterval` | true, 1 h |
 | `searchFailedThreshold` | 5 |
-| `dedupeCacheSize` | 1000 |
+| `dedupeCacheSize` | 10000 (the maximum); 0 turns dedupe off |
 | `maxMessageBytes` | 32 MiB (at least 16 MiB) |
 | `connectTimeout` | 30 s |
 | `clock` | the system clock |

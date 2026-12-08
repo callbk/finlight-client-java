@@ -7,7 +7,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
@@ -37,6 +39,46 @@ final class Params {
       throw new FinlightValidationException(name, name + " must not be null");
     }
     return strings(name, java.util.Arrays.asList(values));
+  }
+
+  /** Sets a list-valued filter, or removes the key for null. */
+  static void setList(Map<String, Object> m, String key, @Nullable List<String> list) {
+    set(m, key, list == null ? null : strings(key, list));
+  }
+
+  static void requireLanguages(@Nullable List<String> languages) {
+    if (languages != null && languages.isEmpty()) {
+      throw new FinlightValidationException("languages", "languages must not be empty");
+    }
+  }
+
+  static void requireRelevance(@Nullable Double relevance) {
+    if (relevance != null && (relevance.isNaN() || relevance < 0 || relevance > 1)) {
+      throw new FinlightValidationException("minRelevance", "minRelevance must be between 0 and 1");
+    }
+  }
+
+  /** A caller-chosen connection id: null (not set) or not empty. */
+  static @Nullable String nonce(@Nullable String value) {
+    if (value != null && value.isEmpty()) {
+      throw new FinlightValidationException("clientNonce", "clientNonce must not be empty");
+    }
+    return value;
+  }
+
+  /** The values of a vararg of typed constants, as their wire strings. */
+  static List<String> toStrings(String name, Object @Nullable [] values) {
+    if (values == null) {
+      throw new FinlightValidationException(name, name + " must not be null");
+    }
+    List<String> out = new ArrayList<>(values.length);
+    for (Object v : values) {
+      if (v == null) {
+        throw new FinlightValidationException(name, name + " must not contain null");
+      }
+      out.add(v.toString());
+    }
+    return out;
   }
 
   /** An include list: at most 3 entries; empty means "not sent". */

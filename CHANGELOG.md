@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.1.0 (unreleased)
+
+The stream takes the same filters as search. Only the renamed stream filters break; everything else is additive. The release is source and binary compatible with 1.0.0 apart from that rename.
+
+### Breaking
+
+- `stream` and `rawStream`: `language` (one string) is now `languages` (a list, `en` by default on the server, several languages are delivered live).
+- `stream` only: `excludeEmptyContent` is now `hasContent`. `rawStream` never had `excludeEmptyContent` and takes no `hasContent` (raw is delivered before tagging).
+- Why a minor release: since the server update for this release, the v3 stream rejects the old names with `VALIDATION_FAILED` (no aliases), so code with the old names fails at runtime on any SDK version. In Java the builders no longer have `language(...)` and `excludeEmptyContent(...)`, so such code now fails to compile instead.
+
+### Added
+
+- One filter set for `SearchParams` and `StreamParams`: all 19 filters (`languages`, `hasContent`, `roles`, `minRelevance`, `eventTypes`, `eventDirections`, `minImportance`, `sectors`, `companyCountries` and `exchanges` are new on the stream). `RawStreamParams` takes the six raw filters (`query`, `sources`, `excludeSources`, `sourceTypes`, `excludeSourceTypes`, `languages`); the others and `include` have no builder method on a raw stream.
+- `clientNonce(String)` on `StreamParams` and `RawStreamParams`: your own connection id, sent on every connection of the stream. Without it the SDK still makes up one per connection. An empty `clientNonce("")` is rejected locally with `FinlightValidationException`.
+- Frame metadata on `StreamEvent`: `eventId()`, `occurredAt()`, `occurredAtTime()`, `payloadVersion()` and `changedFields()`. Each is null when the frame did not have it.
+- `FinlightConfig.DEDUPE_CACHE_SIZE` (10000).
+
+### Changed
+
+- Duplicates are dropped by `eventId` instead of by event name plus article id plus payload hash. The cache belongs to one stream, survives reconnects and renewals and is never shared between streams. A frame without an `eventId` is always delivered. Two `article.updated` frames with the same data but different event ids are both delivered.
+- `dedupeCacheSize` defaults to 10000 (was 1000) and is capped at 10000 with a logged warning. `0` turns dedupe off (it was rejected before); a negative value is still rejected.
+- `languages(List.of())` and a `minRelevance` outside 0 to 1 are now rejected locally on `stream` and `rawStream` too, as on search.
+- `errors().get(i).issue()` of a rejected stream subscribe is the `issue` of the server detail; when the detail has none, the constraint texts are joined with `, ` (the constraints used to win, joined with `; `).
+- A null typed vararg (for example `roles((CompanyRole[]) null)`) names its parameter in `FinlightValidationException.param()` (it was null).
+
+### Contract
+
+Built and tested against the finlight API v3 contract kit 3.1.0-rc.2.
+
 ## 1.0.0 (2026-11-29)
 
 **Breaking: 1.x speaks finlight API v3 only.** REST `/v3`, WebSocket `payloadVersion` 3 and v3 webhooks.

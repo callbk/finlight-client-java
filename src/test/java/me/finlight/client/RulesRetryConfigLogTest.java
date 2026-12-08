@@ -196,7 +196,7 @@ class RulesRetryConfigLogTest {
     assertTrue(c.quotaReconnect());
     assertEquals(Duration.ofHours(1), c.quotaReconnectInterval());
     assertEquals(5, c.searchFailedThreshold());
-    assertEquals(1000, c.dedupeCacheSize());
+    assertEquals(10_000, c.dedupeCacheSize());
     assertEquals(32L * 1024 * 1024, c.maxMessageBytes());
     assertEquals(32L * 1024 * 1024, c.maxResponseBytes());
     assertEquals(Duration.ofSeconds(30), c.connectTimeout());

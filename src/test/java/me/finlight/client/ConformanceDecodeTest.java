@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -91,8 +90,8 @@ class ConformanceDecodeTest {
         "D-07",
         () -> {
           Article a = decodeCase("D-07");
-          assertEquals("1970-01-01T00:00:00.000Z", a.publishedAt());
-          assertEquals(Instant.EPOCH, a.publishedAtTime());
+          assertNull(a.publishedAt());
+          assertNull(a.publishedAtTime());
           assertNull(a.summary());
           assertNull(a.firstSeenAt());
           assertNull(a.firstSeenAtTime());

@@ -32,7 +32,17 @@ class RulesStreamTest {
   }
 
   private static String frame(String event, JsonNode data) {
-    return "{\"event\":\"" + event + "\",\"payloadVersion\":3,\"data\":" + data + "}";
+    return frame(event, null, data);
+  }
+
+  private static String frame(String event, String eventId, JsonNode data) {
+    return "{"
+        + (eventId == null ? "" : "\"eventId\":\"" + eventId + "\",")
+        + "\"event\":\""
+        + event
+        + "\",\"payloadVersion\":3,\"data\":"
+        + data
+        + "}";
   }
 
   private static StreamProbe start(
@@ -99,7 +109,7 @@ class RulesStreamTest {
       WsServer.Conn c1 = ws.nextDial("dial").conn();
       c1.send(ADMITTED);
       ObjectNode a = article("A", null, "2026-11-23T10:00:00.000Z");
-      c1.send(frame("article.created", a));
+      c1.send(frame("article.created", "evt_a1", a));
       StreamProbe.waitFor(() -> p.frames.get() >= 2, "the article");
       p.settle();
       Thread.sleep(20);
@@ -113,7 +123,7 @@ class RulesStreamTest {
       WsServer.Conn c2 = ws.nextDial("rotation dial").conn();
       c2.nextSubscribe();
       c2.send(ADMITTED);
-      c2.send(frame("article.created", a)); // the initial push repeats the article
+      c2.send(frame("article.created", "evt_a1", a)); // the initial push repeats the event
       StreamProbe.waitFor(() -> p.duplicates.size() == 1, "the repeat dropped");
       StreamProbe.waitFor(() -> p.reconnects.size() == 1, "onReconnect");
       ReconnectInfo info = p.reconnects.get(0);
@@ -123,7 +133,7 @@ class RulesStreamTest {
       StreamProbe.waitFor(
           () -> !c1.open, "the old connection closed after the new one was admitted");
       assertEquals(1000, c1.closeCodeFromClient);
-      c2.send(frame("article.updated", a));
+      c2.send(frame("article.updated", "evt_a2", a));
       StreamProbe.waitFor(() -> p.items.size() == 1, "updated is not a duplicate of created");
       p.stop();
     }

@@ -96,11 +96,11 @@ class RulesScopeAndNamesTest {
             .optInSources("c")
             .sourceTypes(SourceType.NEWSWIRE)
             .excludeSourceTypes("blog")
-            .language("en")
+            .languages("en")
             .tickers("X")
             .countries("US")
             .categories("c")
-            .excludeEmptyContent(true)
+            .hasContent(true)
             .includeUpdates(true)
             .include("content")
             .build();
@@ -111,7 +111,7 @@ class RulesScopeAndNamesTest {
             .excludeSources("b")
             .sourceTypes("newswire")
             .excludeSourceTypes(SourceType.BLOG)
-            .language("en")
+            .languages("en")
             .includeUpdates(true)
             .build();
     for (String json :

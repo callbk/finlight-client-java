@@ -20,6 +20,12 @@ public final class FinlightConfig {
   /** Default REST base URL. */
   public static final String DEFAULT_BASE_URL = "https://api.finlight.me";
 
+  /**
+   * The most event ids a stream remembers (and the default). The oldest id is forgotten first; a
+   * replay older than this many frames is delivered again.
+   */
+  public static final int DEDUPE_CACHE_SIZE = 10_000;
+
   /** Default WebSocket URL. Raw streams use {@code <wssUrl>/raw}. */
   public static final String DEFAULT_WSS_URL = "wss://wss.finlight.me";
 
@@ -252,7 +258,7 @@ public final class FinlightConfig {
     return searchFailedThreshold;
   }
 
-  /** Size of the duplicate filter of a stream. */
+  /** Size of the duplicate filter of a stream: 0 (off) to {@link #DEDUPE_CACHE_SIZE}. */
   public int dedupeCacheSize() {
     return dedupeCacheSize;
   }
@@ -319,7 +325,7 @@ public final class FinlightConfig {
     private boolean quotaReconnect = true;
     private Duration quotaReconnectInterval = Duration.ofHours(1);
     private int searchFailedThreshold = 5;
-    private int dedupeCacheSize = 1000;
+    private int dedupeCacheSize = DEDUPE_CACHE_SIZE;
     private long maxMessageBytes = 32L * 1024 * 1024;
     private Duration connectTimeout = Duration.ofSeconds(30);
     private @Nullable Clock clock;
@@ -472,12 +478,25 @@ public final class FinlightConfig {
       return this;
     }
 
-    /** Duplicate filter size of a stream. Default 1000. */
+    /**
+     * Number of event ids a stream remembers to drop replays. Default {@link #DEDUPE_CACHE_SIZE},
+     * which is also the largest value: a larger one is lowered to it and logged as a warning. 0
+     * turns the duplicate filter off.
+     */
     public Builder dedupeCacheSize(int dedupeCacheSize) {
-      if (dedupeCacheSize < 1) {
-        throw new FinlightValidationException("dedupeCacheSize", "dedupeCacheSize must be >= 1");
+      if (dedupeCacheSize < 0) {
+        throw new FinlightValidationException("dedupeCacheSize", "dedupeCacheSize must be >= 0");
       }
-      this.dedupeCacheSize = dedupeCacheSize;
+      if (dedupeCacheSize > DEDUPE_CACHE_SIZE) {
+        Log.warn(
+            "dedupeCacheSize "
+                + dedupeCacheSize
+                + " is above the maximum; using "
+                + DEDUPE_CACHE_SIZE);
+        this.dedupeCacheSize = DEDUPE_CACHE_SIZE;
+      } else {
+        this.dedupeCacheSize = dedupeCacheSize;
+      }
       return this;
     }
 

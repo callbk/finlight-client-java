@@ -37,7 +37,7 @@ Gradle（Kotlin DSL）：
 
 ```kotlin
 dependencies {
-    implementation("me.finlight:finlight-client:1.0.0")
+    implementation("me.finlight:finlight-client:1.1.0")
 }
 ```
 
@@ -47,7 +47,7 @@ Maven：
 <dependency>
   <groupId>me.finlight</groupId>
   <artifactId>finlight-client</artifactId>
-  <version>1.0.0</version>
+  <version>1.1.0</version>
 </dependency>
 ```
 
@@ -179,7 +179,8 @@ switch (a.sentiment()) {                // Java 21 pattern matching; Kotlin: whe
 ```java
 StreamParams params = StreamParams.builder()
     .query("ticker:NVDA")
-    .language("en")
+    .languages("en", "de")
+    .minRelevance(0.5)
     .include(IncludeBlock.COMPANIES, IncludeBlock.EVENTS)
     .sourceTypes(SourceType.NEWSWIRE, SourceType.PRESS_RELEASE)
     .includeUpdates(true)
@@ -202,15 +203,29 @@ stream.close();
 
 Kotlin では `onEvent` にラムダを渡せます：`client.stream(params) { e -> println(e.event()) }`。
 
+- ストリームは検索と同じフィルターを受け付けます。`StreamParams` には 19 個すべて（`languages`、`hasContent`、`roles`、
+  `minRelevance`、`eventTypes`、`eventDirections`、`minImportance`、`sectors`、`companyCountries`、`exchanges` を含む）に加えて、
+  `include`、`includeUpdates`、`clientNonce` があります。設定しなかったフィルターは送信されません。`hasContent(false)`、
+  `minRelevance(0.0)`、空リストは設定された値として、そのまま送られます。1.0.0 の `language(String)` は `languages(...)` に、
+  `excludeEmptyContent` は `hasContent` になり、古い名前は `StreamParams` と `RawStreamParams` からなくなりました。
 - `client.rawStream(RawStreamParams, listener)` はエンリッチ前の記事を配信します（`<wssUrl>/raw`）。`include`、content、
   sentiment、companies、events はなく、`availableAt` は常に null です。
+  raw はタグ付けの前に配信されるため、`RawStreamParams` にあるのは `query`、`sources`、`excludeSources`、`sourceTypes`、
+  `excludeSourceTypes`、`languages`（と `includeUpdates`、`clientNonce`）だけで、他のフィルターと `include` は設定できません。
 - `sourceTypes` と `excludeSourceTypes` は検索と同じく両方のストリームで使えます。設定したときだけ SDK が送信します。
   サーバーが知らない値はストリームを `ValidationFailedException` で終了させます（フィールド `sourceTypes`、許可される値は `errors()` にあります）。
 - リスナーのメソッドはストリームの 1 つのデーモンスレッドで順番に実行されます。遅いリスナーがキープアライブを誤検知させることはなく、
   例外は記録されてストリームは継続します。`close()` の後はイベントが届かず、最後に `onClosed` が呼ばれます。
   `stream.awaitTermination()` は終了までブロックします。
 - ストリームは 25 秒ごとに ping を送り、60 秒 pong がなければ接続を置き換え、115 分後に接続を更新し、再接続のたびに同じ購読を送ります。
-  重複は破棄されます。同じ記事の `article.created` と `article.updated` は別のイベントです。
+  ストリームは、すでに見た `eventId` のフレームを破棄するため、再接続や接続の更新の後にサーバーが再送する記事は 1 回だけ届きます。
+  同じ記事の `article.created` と `article.updated` は、別のイベント id を持つ別のイベントです。
+- `StreamEvent` はフレームのメタデータを持ちます：`eventId()`、`occurredAt()`（と `occurredAtTime()`）、`payloadVersion()`、
+  `changedFields()`。フレームにキーがなければ null で、`eventId` のないフレームは常に配信されます。ストリームは直近 10,000 件の
+  イベント id（`FinlightConfig.DEDUPE_CACHE_SIZE`）を古い順に忘れながら記憶し、2 つのストリームが共有することはありません。
+  `dedupeCacheSize` を小さくするか、`0` にするとフィルターを無効にできます。
+- `StreamParams` と `RawStreamParams` の `clientNonce(String)` は独自の接続 id を設定します。ストリームのすべての接続で送られ、
+  設定しない場合は SDK が接続ごとに生成します。
 - 欠落分の自動取得は行いません。`onReconnect` には最後に見た `availableAt`（raw では `firstSeenAt`）が渡されます。
   必要ならその時刻から `orderBy` `availableAt`（raw では `firstSeenAt`）で `searchAll` してください。
 - 終了を伴う問題は `onClosed(terminal)` でストリームを終わらせます：無効なキー（`UnauthorizedException`）、WebSocket 権限なし
@@ -338,7 +353,7 @@ FinlightClient client = new FinlightClient(config);
 | `longBackoff` | 60 s |
 | `quotaReconnect`, `quotaReconnectInterval` | true, 1 h |
 | `searchFailedThreshold` | 5 |
-| `dedupeCacheSize` | 1000 |
+| `dedupeCacheSize` | 10000 (the maximum); 0 turns dedupe off |
 | `maxMessageBytes` | 32 MiB (at least 16 MiB) |
 | `connectTimeout` | 30 s |
 | `clock` | the system clock |

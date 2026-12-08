@@ -36,7 +36,7 @@ Gradle(Kotlin DSL):
 
 ```kotlin
 dependencies {
-    implementation("me.finlight:finlight-client:1.0.0")
+    implementation("me.finlight:finlight-client:1.1.0")
 }
 ```
 
@@ -46,7 +46,7 @@ Maven:
 <dependency>
   <groupId>me.finlight</groupId>
   <artifactId>finlight-client</artifactId>
-  <version>1.0.0</version>
+  <version>1.1.0</version>
 </dependency>
 ```
 
@@ -178,7 +178,8 @@ switch (a.sentiment()) {                // Java 21 pattern matching; Kotlin: whe
 ```java
 StreamParams params = StreamParams.builder()
     .query("ticker:NVDA")
-    .language("en")
+    .languages("en", "de")
+    .minRelevance(0.5)
     .include(IncludeBlock.COMPANIES, IncludeBlock.EVENTS)
     .sourceTypes(SourceType.NEWSWIRE, SourceType.PRESS_RELEASE)
     .includeUpdates(true)
@@ -201,15 +202,29 @@ stream.close();
 
 Kotlin에서는 `onEvent`에 람다를 넘길 수 있습니다: `client.stream(params) { e -> println(e.event()) }`.
 
+- 스트림은 검색과 같은 필터를 받습니다. `StreamParams`에는 19개가 모두 있고(`languages`, `hasContent`, `roles`,
+  `minRelevance`, `eventTypes`, `eventDirections`, `minImportance`, `sectors`, `companyCountries`, `exchanges` 포함),
+  `include`, `includeUpdates`, `clientNonce`가 추가됩니다. 설정하지 않은 필터는 보내지 않으며, `hasContent(false)`,
+  `minRelevance(0.0)`, 빈 목록은 설정된 값으로 그대로 전송됩니다. 1.0.0의 `language(String)`은 `languages(...)`로,
+  `excludeEmptyContent`는 `hasContent`로 바뀌었고, 이전 이름은 `StreamParams`와 `RawStreamParams`에서 사라졌습니다.
 - `client.rawStream(RawStreamParams, listener)`는 보강 전 기사를 전달합니다(`<wssUrl>/raw`). `include`, content, sentiment,
   companies, events가 없고 `availableAt`은 항상 null입니다.
+  raw는 태깅 전에 전달되므로 `RawStreamParams`에는 `query`, `sources`, `excludeSources`, `sourceTypes`,
+  `excludeSourceTypes`, `languages`(와 `includeUpdates`, `clientNonce`)만 있고, 다른 필터와 `include`는 설정할 수 없습니다.
 - `sourceTypes`와 `excludeSourceTypes`는 검색과 마찬가지로 두 스트림 모두에서 동작합니다. 설정한 경우에만 SDK가 보냅니다.
   서버가 모르는 값은 `ValidationFailedException`으로 스트림을 끝냅니다(필드 `sourceTypes`, 허용 값은 `errors()`에 있음).
 - 리스너 메서드는 스트림의 데몬 스레드 하나에서 순서대로 실행됩니다. 느린 리스너가 keep-alive를 오작동시키지 않으며, 리스너의 예외는
   기록되고 스트림은 계속됩니다. `close()` 후에는 이벤트가 오지 않고 마지막으로 `onClosed`가 호출됩니다. `stream.awaitTermination()`은
   끝날 때까지 블록합니다.
 - 스트림은 25초마다 ping을 보내고, 60초 동안 pong이 없으면 연결을 교체하며, 115분 후 연결을 갱신하고, 재연결 때마다 같은 구독을 보냅니다.
-  중복은 버려집니다. 같은 기사의 `article.created`와 `article.updated`는 별개의 이벤트입니다.
+  스트림은 이미 본 `eventId`의 프레임을 버리므로, 재연결이나 연결 갱신 뒤 서버가 다시 보내는 기사는 한 번만 도착합니다.
+  같은 기사의 `article.created`와 `article.updated`는 서로 다른 이벤트 id를 가진 별개의 이벤트입니다.
+- `StreamEvent`는 프레임 메타데이터를 가집니다: `eventId()`, `occurredAt()`(및 `occurredAtTime()`), `payloadVersion()`,
+  `changedFields()`. 프레임에 키가 없으면 null이며, `eventId`가 없는 프레임은 항상 전달됩니다. 스트림은 최근 10,000개의
+  이벤트 id(`FinlightConfig.DEDUPE_CACHE_SIZE`)를 오래된 것부터 잊으며 기억하고, 두 스트림이 공유하지 않습니다.
+  `dedupeCacheSize`를 더 작게 하거나 `0`으로 하면 필터가 꺼집니다.
+- `StreamParams`와 `RawStreamParams`의 `clientNonce(String)`는 직접 정한 연결 id를 설정합니다. 스트림의 모든 연결에서 전송되며,
+  설정하지 않으면 SDK가 연결마다 생성합니다.
 - 누락분을 자동으로 채우지 않습니다. `onReconnect`에는 마지막으로 본 `availableAt`(raw는 `firstSeenAt`)이 전달됩니다. 필요하면 그 시각부터
   `orderBy` `availableAt`(raw는 `firstSeenAt`)으로 `searchAll`을 호출하세요.
 - 종료성 문제는 `onClosed(terminal)`로 스트림을 끝냅니다: 잘못된 키(`UnauthorizedException`), WebSocket 권한 없음(`ForbiddenException`),
@@ -338,7 +353,7 @@ FinlightClient client = new FinlightClient(config);
 | `longBackoff` | 60 s |
 | `quotaReconnect`, `quotaReconnectInterval` | true, 1 h |
 | `searchFailedThreshold` | 5 |
-| `dedupeCacheSize` | 1000 |
+| `dedupeCacheSize` | 10000 (the maximum); 0 turns dedupe off |
 | `maxMessageBytes` | 32 MiB (at least 16 MiB) |
 | `connectTimeout` | 30 s |
 | `clock` | the system clock |

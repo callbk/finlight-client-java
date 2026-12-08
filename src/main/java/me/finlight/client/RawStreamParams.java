@@ -9,8 +9,9 @@ import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Filters of a raw stream ({@code client.rawStream}): articles before enrichment, without {@code
- * include}. Only the keys you set are sent, plus {@code payloadVersion} 3 and {@code clientNonce}.
+ * Filters of a raw stream ({@code client.rawStream}): articles before enrichment, so only the raw
+ * subset of the filters and no {@code include}. Only the keys you set are sent, plus {@code
+ * payloadVersion} 3 and a {@code clientNonce} of the SDK's when you set none.
  */
 public final class RawStreamParams {
   private final Map<String, Object> values;
@@ -29,7 +30,7 @@ public final class RawStreamParams {
     return new Builder(new LinkedHashMap<>(values));
   }
 
-  /** The subscribe keys the caller set, without {@code payloadVersion} and {@code clientNonce}. */
+  /** The subscribe keys the caller set, without {@code payloadVersion}. */
   ObjectNode toJson() {
     return Params.toJson(values);
   }
@@ -49,7 +50,10 @@ public final class RawStreamParams {
     return Objects.hash(toJson());
   }
 
-  /** Builder of {@link RawStreamParams}. Setting a key to null removes it. */
+  /**
+   * Builder of {@link RawStreamParams}: the raw filters plus the stream keys. Setting a key to null
+   * removes it.
+   */
   public static final class Builder {
     private final Map<String, Object> values;
 
@@ -57,30 +61,25 @@ public final class RawStreamParams {
       this.values = values;
     }
 
-    /** Query in the stream grammar. */
-    public Builder query(@Nullable String value) {
-      Params.set(values, "query", value);
+    /** The query language, for example {@code ticker:NVDA AND eventType:mna}. */
+    public Builder query(@Nullable String query) {
+      Params.set(values, "query", query);
       return this;
     }
 
-    /** Only these domains. */
+    /** Restrict to these domains, for example {@code www.reuters.com}. */
     public Builder sources(@Nullable List<String> values) {
-      Params.set(this.values, "sources", values == null ? null : Params.strings("sources", values));
-      return this;
+      return list("sources", values);
     }
 
-    /** Only these domains. */
+    /** Restrict to these domains, for example {@code www.reuters.com}. */
     public Builder sources(String @Nullable ... values) {
       return sources(values == null ? null : Arrays.asList(values));
     }
 
     /** Leave out these domains. */
     public Builder excludeSources(@Nullable List<String> values) {
-      Params.set(
-          this.values,
-          "excludeSources",
-          values == null ? null : Params.strings("excludeSources", values));
-      return this;
+      return list("excludeSources", values);
     }
 
     /** Leave out these domains. */
@@ -93,11 +92,7 @@ public final class RawStreamParams {
      * Filters inside the source pool and never adds a source to it.
      */
     public Builder sourceTypes(@Nullable List<String> values) {
-      Params.set(
-          this.values,
-          "sourceTypes",
-          values == null ? null : Params.strings("sourceTypes", values));
-      return this;
+      return list("sourceTypes", values);
     }
 
     /**
@@ -113,17 +108,12 @@ public final class RawStreamParams {
      * Filters inside the source pool and never adds a source to it.
      */
     public Builder sourceTypes(SourceType... values) {
-      Params.set(this.values, "sourceTypes", Params.strings("sourceTypes", values));
-      return this;
+      return sourceTypes(Params.toStrings("sourceTypes", values));
     }
 
     /** Leave out articles of sources of these types. Unclassified sources are kept. */
     public Builder excludeSourceTypes(@Nullable List<String> values) {
-      Params.set(
-          this.values,
-          "excludeSourceTypes",
-          values == null ? null : Params.strings("excludeSourceTypes", values));
-      return this;
+      return list("excludeSourceTypes", values);
     }
 
     /** Leave out articles of sources of these types. Unclassified sources are kept. */
@@ -133,19 +123,43 @@ public final class RawStreamParams {
 
     /** Leave out articles of sources of these types. Unclassified sources are kept. */
     public Builder excludeSourceTypes(SourceType... values) {
-      Params.set(this.values, "excludeSourceTypes", Params.strings("excludeSourceTypes", values));
-      return this;
+      return excludeSourceTypes(Params.toStrings("excludeSourceTypes", values));
     }
 
-    /** One ISO 639-1 language. Server default {@code en}. */
-    public Builder language(@Nullable String value) {
-      Params.set(values, "language", value);
+    /**
+     * ISO 639-1 languages. Must not be empty. The server default is {@code en}; several languages
+     * are matched together.
+     */
+    public Builder languages(@Nullable List<String> values) {
+      Params.requireLanguages(values);
+      return list("languages", values);
+    }
+
+    /**
+     * ISO 639-1 languages. Must not be empty. The server default is {@code en}; several languages
+     * are matched together.
+     */
+    public Builder languages(String @Nullable ... values) {
+      return languages(values == null ? null : Arrays.asList(values));
+    }
+
+    private Builder list(String key, @Nullable List<String> list) {
+      Params.setList(values, key, list);
       return this;
     }
 
     /** Also deliver {@code article.updated}. Server default false. */
     public Builder includeUpdates(@Nullable Boolean value) {
       Params.set(values, "includeUpdates", value);
+      return this;
+    }
+
+    /**
+     * An id of your own for the connection, not empty. It goes out on every connection of the
+     * stream, after a reconnect and a renewal too. Without it the SDK makes up one per connection.
+     */
+    public Builder clientNonce(@Nullable String value) {
+      Params.set(values, "clientNonce", Params.nonce(value));
       return this;
     }
 
