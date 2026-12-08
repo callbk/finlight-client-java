@@ -67,14 +67,14 @@ final class Params {
   }
 
   /** The values of a vararg of typed constants, as their wire strings. */
-  static List<String> toStrings(Object @Nullable [] values) {
+  static List<String> toStrings(String name, Object @Nullable [] values) {
     if (values == null) {
-      throw new FinlightValidationException(null, "values must not be null");
+      throw new FinlightValidationException(name, name + " must not be null");
     }
     List<String> out = new ArrayList<>(values.length);
     for (Object v : values) {
       if (v == null) {
-        throw new FinlightValidationException(null, "values must not contain null");
+        throw new FinlightValidationException(name, name + " must not contain null");
       }
       out.add(v.toString());
     }

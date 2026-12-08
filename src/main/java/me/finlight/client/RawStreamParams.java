@@ -108,7 +108,7 @@ public final class RawStreamParams {
      * Filters inside the source pool and never adds a source to it.
      */
     public Builder sourceTypes(SourceType... values) {
-      return sourceTypes(Params.toStrings(values));
+      return sourceTypes(Params.toStrings("sourceTypes", values));
     }
 
     /** Leave out articles of sources of these types. Unclassified sources are kept. */
@@ -123,7 +123,7 @@ public final class RawStreamParams {
 
     /** Leave out articles of sources of these types. Unclassified sources are kept. */
     public Builder excludeSourceTypes(SourceType... values) {
-      return excludeSourceTypes(Params.toStrings(values));
+      return excludeSourceTypes(Params.toStrings("excludeSourceTypes", values));
     }
 
     /**

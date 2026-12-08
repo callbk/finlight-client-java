@@ -13,7 +13,7 @@ The stream takes the same filters as search. Only the renamed stream filters bre
 ### Added
 
 - One filter set for `SearchParams` and `StreamParams`: all 19 filters (`languages`, `hasContent`, `roles`, `minRelevance`, `eventTypes`, `eventDirections`, `minImportance`, `sectors`, `companyCountries` and `exchanges` are new on the stream). `RawStreamParams` takes the six raw filters (`query`, `sources`, `excludeSources`, `sourceTypes`, `excludeSourceTypes`, `languages`); the others and `include` have no builder method on a raw stream.
-- `clientNonce(String)` on `StreamParams` and `RawStreamParams`: your own connection id, sent on every connection of the stream. Without it the SDK still makes up one per connection.
+- `clientNonce(String)` on `StreamParams` and `RawStreamParams`: your own connection id, sent on every connection of the stream. Without it the SDK still makes up one per connection. An empty `clientNonce("")` is rejected locally with `FinlightValidationException`.
 - Frame metadata on `StreamEvent`: `eventId()`, `occurredAt()`, `occurredAtTime()`, `payloadVersion()` and `changedFields()`. Each is null when the frame did not have it.
 - `FinlightConfig.DEDUPE_CACHE_SIZE` (10000).
 
@@ -22,6 +22,8 @@ The stream takes the same filters as search. Only the renamed stream filters bre
 - Duplicates are dropped by `eventId` instead of by event name plus article id plus payload hash. The cache belongs to one stream, survives reconnects and renewals and is never shared between streams. A frame without an `eventId` is always delivered. Two `article.updated` frames with the same data but different event ids are both delivered.
 - `dedupeCacheSize` defaults to 10000 (was 1000) and is capped at 10000 with a logged warning. `0` turns dedupe off (it was rejected before); a negative value is still rejected.
 - `languages(List.of())` and a `minRelevance` outside 0 to 1 are now rejected locally on `stream` and `rawStream` too, as on search.
+- `errors().get(i).issue()` of a rejected stream subscribe is the `issue` of the server detail; when the detail has none, the constraint texts are joined with `, ` (the constraints used to win, joined with `; `).
+- A null typed vararg (for example `roles((CompanyRole[]) null)`) names its parameter in `FinlightValidationException.param()` (it was null).
 
 ### Contract
 

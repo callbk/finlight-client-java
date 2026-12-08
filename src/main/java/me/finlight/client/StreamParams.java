@@ -109,7 +109,7 @@ public final class StreamParams {
      * Filters inside the source pool and never adds a source to it.
      */
     public Builder sourceTypes(SourceType... values) {
-      return sourceTypes(Params.toStrings(values));
+      return sourceTypes(Params.toStrings("sourceTypes", values));
     }
 
     /** Leave out articles of sources of these types. Unclassified sources are kept. */
@@ -124,7 +124,7 @@ public final class StreamParams {
 
     /** Leave out articles of sources of these types. Unclassified sources are kept. */
     public Builder excludeSourceTypes(SourceType... values) {
-      return excludeSourceTypes(Params.toStrings(values));
+      return excludeSourceTypes(Params.toStrings("excludeSourceTypes", values));
     }
 
     /**
@@ -212,7 +212,7 @@ public final class StreamParams {
      * Company roles, correlated with {@code tickers} and {@code minRelevance} on the same company.
      */
     public Builder roles(CompanyRole... values) {
-      return roles(Params.toStrings(values));
+      return roles(Params.toStrings("roles", values));
     }
 
     /** Minimum relevance of a tagged company, 0 to 1. */
@@ -264,7 +264,7 @@ public final class StreamParams {
 
     /** Event types, correlated with {@code eventDirections} and {@code minImportance}. */
     public Builder eventTypes(EventType... values) {
-      return eventTypes(Params.toStrings(values));
+      return eventTypes(Params.toStrings("eventTypes", values));
     }
 
     /** Event directions. */
@@ -279,7 +279,7 @@ public final class StreamParams {
 
     /** Event directions. */
     public Builder eventDirections(EventDirection... values) {
-      return eventDirections(Params.toStrings(values));
+      return eventDirections(Params.toStrings("eventDirections", values));
     }
 
     /**
@@ -320,7 +320,7 @@ public final class StreamParams {
 
     /** Blocks to add; at most 3. */
     public Builder include(IncludeBlock... blocks) {
-      return include(Params.toStrings(blocks));
+      return include(Params.toStrings("include", blocks));
     }
 
     /**

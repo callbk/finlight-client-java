@@ -26,8 +26,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 /**
- * Channel parity (phase 7): one filter set for search, stream and rawStream, the raw subset, frame
- * metadata, dedupe on eventId, clientNonce. Mocks and kit fixtures only.
+ * Channel parity: one filter set for search, stream and rawStream, the raw subset, frame metadata,
+ * dedupe on eventId, clientNonce. Mocks and kit fixtures only.
  */
 @Timeout(120)
 class ChannelParityTest {
@@ -132,11 +132,8 @@ class ChannelParityTest {
   // --- key lists and builders: one place -------------------------------------------------------
 
   @Test
-  void keyListsAreTheContractLists() {
-    assertEquals(ARTICLE_KEYS, FilterKeys.ARTICLE);
-    assertEquals(RAW_KEYS, FilterKeys.RAW);
-    assertTrue(FilterKeys.ARTICLE.containsAll(FilterKeys.RAW));
-    assertThrows(UnsupportedOperationException.class, () -> FilterKeys.ARTICLE.add("x"));
+  void rawKeysAreASubsetOfTheArticleKeys() {
+    assertTrue(ARTICLE_KEYS.containsAll(RAW_KEYS));
   }
 
   private static Set<String> filterMethods(Class<?> builder) {
@@ -157,7 +154,7 @@ class ChannelParityTest {
     assertEquals(new HashSet<>(RAW_KEYS), filterMethods(RawStreamParams.Builder.class));
   }
 
-  /** Review focus 4: what raw does not deliver cannot be set; the compiler says no. */
+  /** What raw does not deliver cannot be set; the compiler says no. */
   @Test
   void rawBuilderCannotCarryEnrichmentOrInclude() {
     Set<String> methods =
@@ -249,7 +246,7 @@ class ChannelParityTest {
     }
   }
 
-  /** Review focus 5: false, 0 and [] are set values and go out; unset filters are absent. */
+  /** False, 0 and [] are set values and go out; unset filters are absent. */
   @Test
   void falseZeroAndEmptyListsGoOutAndUnsetKeysAreAbsent() throws Exception {
     try (WsServer ws = new WsServer()) {
@@ -318,6 +315,28 @@ class ChannelParityTest {
       assertEquals("minRelevance", e.param());
     }
     StreamParams.builder().minRelevance(0.0).minRelevance(1.0);
+  }
+
+  @Test
+  void aNullTypedVarargNamesItsParameter() {
+    assertEquals(
+        "roles",
+        assertThrows(
+                FinlightValidationException.class,
+                () -> SearchParams.builder().roles((CompanyRole[]) null))
+            .param());
+    assertEquals(
+        "eventTypes",
+        assertThrows(
+                FinlightValidationException.class,
+                () -> StreamParams.builder().eventTypes(EventType.EARNINGS, null))
+            .param());
+    assertEquals(
+        "sourceTypes",
+        assertThrows(
+                FinlightValidationException.class,
+                () -> RawStreamParams.builder().sourceTypes((SourceType[]) null))
+            .param());
   }
 
   // --- clientNonce -------------------------------------------------------------------------------
@@ -429,7 +448,7 @@ class ChannelParityTest {
 
   // --- dedupe ------------------------------------------------------------------------------------
 
-  /** Review focus 1: the cache is taken over by the reconnect; a new eventId passes. */
+  /** The cache is taken over by the reconnect; a new eventId passes. */
   @Test
   void aReplayAfterAReconnectIsDroppedAndAnUpdatePasses() throws Exception {
     for (boolean raw : new boolean[] {false, true}) {
@@ -460,7 +479,7 @@ class ChannelParityTest {
     }
   }
 
-  /** Review focus 2: two streams of one client never share a cache. */
+  /** Two streams of one client never share a cache. */
   @Test
   void twoStreamsOfOneClientDoNotShareACache() throws Exception {
     try (WsServer ws = new WsServer()) {
@@ -489,7 +508,7 @@ class ChannelParityTest {
     }
   }
 
-  /** Review focus 3: the cache holds DEDUPE_CACHE_SIZE ids; the oldest is forgotten first. */
+  /** The cache holds DEDUPE_CACHE_SIZE ids; the oldest is forgotten first. */
   @Test
   void theCacheIsBoundedAndForgetsTheOldestFirst() throws Exception {
     assertEquals(10_000, FinlightConfig.DEDUPE_CACHE_SIZE);

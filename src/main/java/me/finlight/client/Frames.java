@@ -142,8 +142,11 @@ final class Frames {
                               ? f.getValue().textValue()
                               : f.getValue().toString()));
         }
-        String issue =
-            constraints.isEmpty() ? text(d, "issue") : String.join("; ", constraints.values());
+        // v3 details carry the one issue text; older shapes only have constraints.
+        String issue = text(d, "issue");
+        if (issue == null && !constraints.isEmpty()) {
+          issue = String.join(", ", constraints.values());
+        }
         List<String> allowed = new ArrayList<>();
         JsonNode av = d.get("allowedValues");
         if (av != null && av.isArray()) {

@@ -87,10 +87,6 @@ public abstract sealed class StreamEvent
   public static final class Created extends StreamEvent {
     private final Article data;
 
-    Created(StreamEventName event, Article data, String rawJson) {
-      this(event, data, rawJson, null);
-    }
-
     Created(
         StreamEventName event, Article data, String rawJson, Frames.@Nullable ArticleFrame meta) {
       super(event, rawJson, meta);
@@ -111,10 +107,6 @@ public abstract sealed class StreamEvent
   /** {@code article.updated}: needs {@code includeUpdates}. */
   public static final class Updated extends StreamEvent {
     private final Article data;
-
-    Updated(StreamEventName event, Article data, String rawJson) {
-      this(event, data, rawJson, null);
-    }
 
     Updated(
         StreamEventName event, Article data, String rawJson, Frames.@Nullable ArticleFrame meta) {

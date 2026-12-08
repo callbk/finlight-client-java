@@ -133,7 +133,7 @@ public final class SearchParams {
      * Filters inside the source pool and never adds a source to it.
      */
     public Builder sourceTypes(SourceType... values) {
-      return sourceTypes(Params.toStrings(values));
+      return sourceTypes(Params.toStrings("sourceTypes", values));
     }
 
     /** Leave out articles of sources of these types. Unclassified sources are kept. */
@@ -148,7 +148,7 @@ public final class SearchParams {
 
     /** Leave out articles of sources of these types. Unclassified sources are kept. */
     public Builder excludeSourceTypes(SourceType... values) {
-      return excludeSourceTypes(Params.toStrings(values));
+      return excludeSourceTypes(Params.toStrings("excludeSourceTypes", values));
     }
 
     /**
@@ -236,7 +236,7 @@ public final class SearchParams {
      * Company roles, correlated with {@code tickers} and {@code minRelevance} on the same company.
      */
     public Builder roles(CompanyRole... values) {
-      return roles(Params.toStrings(values));
+      return roles(Params.toStrings("roles", values));
     }
 
     /** Minimum relevance of a tagged company, 0 to 1. */
@@ -288,7 +288,7 @@ public final class SearchParams {
 
     /** Event types, correlated with {@code eventDirections} and {@code minImportance}. */
     public Builder eventTypes(EventType... values) {
-      return eventTypes(Params.toStrings(values));
+      return eventTypes(Params.toStrings("eventTypes", values));
     }
 
     /** Event directions. */
@@ -303,7 +303,7 @@ public final class SearchParams {
 
     /** Event directions. */
     public Builder eventDirections(EventDirection... values) {
-      return eventDirections(Params.toStrings(values));
+      return eventDirections(Params.toStrings("eventDirections", values));
     }
 
     /**
@@ -316,8 +316,7 @@ public final class SearchParams {
 
     /** Minimum importance of an event. */
     public Builder minImportance(Importance minImportance) {
-      return minImportance(
-          java.util.Objects.requireNonNull(minImportance, "minImportance").value());
+      return minImportance(Objects.requireNonNull(minImportance, "minImportance").value());
     }
 
     private Builder list(String key, @Nullable List<String> list) {
@@ -427,7 +426,7 @@ public final class SearchParams {
 
     /** Blocks to add; at most 3. */
     public Builder include(IncludeBlock... blocks) {
-      return include(Params.toStrings(blocks));
+      return include(Params.toStrings("include", blocks));
     }
 
     /** Builds the parameters. */
